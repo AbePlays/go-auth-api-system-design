@@ -2,7 +2,7 @@
 
 An authentication and authorization API built in Go as a learning project. Focus: real auth semantics — secure password storage, session/token lifecycle, middleware, and rate limiting — not just a happy-path login endpoint.
 
-**Live:** Not deployed yet
+**Live:** [go-auth-api-system-design.onrender.com](https://go-auth-api-system-design.onrender.com)
 
 ## Goal
 
