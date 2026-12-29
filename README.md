@@ -52,7 +52,7 @@ Settled in Stage 0. Each one shapes the schema and middleware.
   - `/healthz` — not rate limited.
 - [x] **Repo shape:** single service repo with `internal/` packages (`internal/auth`, `internal/store`, `internal/limiter`, `internal/ui`, `internal/config`). The HTTP API is the reuse boundary for the chat app; no top-level importable auth package.
 - [x] **Transport:** httpOnly cookie (`session_id`) for browser sessions.
-- [x] **Config:** `PORT` (default `8080`), `DATABASE_URL` (required), `REDIS_URL` (required), `SESSION_TTL_HOURS` (default `24`), `COOKIE_SECURE` (default `true`; set `false` for local HTTP).
+- [x] **Config:** all required — `PORT`, `DATABASE_URL`, `REDIS_URL`, `SESSION_TTL_HOURS` (whole hours, `> 0`), `COOKIE_SECURE` (`true`/`false`). Missing or invalid values fail startup, matching the worker pool's `config.Load()` pattern.
 
 ## API Design
 
