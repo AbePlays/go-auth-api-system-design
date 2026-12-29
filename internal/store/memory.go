@@ -2,9 +2,10 @@ package store
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"sync"
 	"time"
-	"uuid"
 
 	"github.com/AbePlays/go-auth-api-system-design/internal/utils"
 )
@@ -34,7 +35,10 @@ func (m *MemoryStore) CreateUser(_ context.Context, email, passwordHash string) 
 		return User{}, ErrEmailTaken
 	}
 
-	id := uuid.New().String()
+	id, err := newID()
+	if err != nil {
+		return User{}, err
+	}
 
 	u := User{
 		ID:           id,
@@ -115,4 +119,12 @@ func (m *MemoryStore) DeleteUserSessions(_ context.Context, userID string) error
 		}
 	}
 	return nil
+}
+
+func newID() (string, error) {
+	b := make([]byte, 16)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(b), nil
 }
