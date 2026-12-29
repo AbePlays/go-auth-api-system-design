@@ -5,7 +5,9 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/AbePlays/go-auth-api-system-design/internal/limiter"
 	"github.com/AbePlays/go-auth-api-system-design/internal/store"
+	"github.com/AbePlays/go-rate-limiter-system-design/ratelimit"
 )
 
 const sessionCookieName = "session_id"
@@ -13,14 +15,16 @@ const sessionCookieName = "session_id"
 type Handler struct {
 	users        store.UserStore
 	sessions     store.SessionStore
+	limiters     *ratelimit.PolicySet
 	sessionTTL   time.Duration
 	cookieSecure bool
 }
 
-func New(users store.UserStore, sessions store.SessionStore, sessionTTL time.Duration, cookieSecure bool) *Handler {
+func New(users store.UserStore, sessions store.SessionStore, limiters *ratelimit.PolicySet, sessionTTL time.Duration, cookieSecure bool) *Handler {
 	return &Handler{
 		users:        users,
 		sessions:     sessions,
+		limiters:     limiters,
 		sessionTTL:   sessionTTL,
 		cookieSecure: cookieSecure,
 	}
@@ -29,12 +33,26 @@ func New(users store.UserStore, sessions store.SessionStore, sessionTTL time.Dur
 func (h *Handler) Routes() *http.ServeMux {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", h.handleHealthz)
-	mux.HandleFunc("POST /register", h.handleRegister)
-	mux.HandleFunc("POST /login", h.handleLogin)
+	mux.HandleFunc("POST /register", h.rateLimit("register", limiter.IPKey, h.handleRegister))
+	mux.HandleFunc("POST /login", h.rateLimit("login_ip", limiter.IPKey, h.handleLogin))
 	mux.HandleFunc("POST /logout", h.handleLogout)
-	mux.HandleFunc("GET /me", h.requireAuth(h.handleMe))
-	mux.HandleFunc("GET /protected", h.requireAuth(h.handleProtected))
+	mux.HandleFunc("GET /me", h.requireAuth(h.rateLimit("api", userOrIPKey, h.handleMe)))
+	mux.HandleFunc("GET /protected", h.requireAuth(h.rateLimit("api", userOrIPKey, h.handleProtected)))
 	return mux
+}
+
+func (h *Handler) rateLimit(policy string, keyFn ratelimit.KeyFunc, next http.HandlerFunc) http.HandlerFunc {
+	if h.limiters == nil {
+		return next
+	}
+	return ratelimit.PolicyMiddlewareWithKey(h.limiters, policy, keyFn, next).ServeHTTP
+}
+
+func userOrIPKey(r *http.Request) string {
+	if u, ok := userFromContext(r.Context()); ok {
+		return "user:" + u.ID
+	}
+	return limiter.IPKey(r)
 }
 
 func (h *Handler) handleHealthz(w http.ResponseWriter, r *http.Request) {

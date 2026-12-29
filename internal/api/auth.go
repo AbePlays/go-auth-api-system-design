@@ -5,9 +5,11 @@ import (
 	"errors"
 	"net/http"
 	"net/mail"
+	"strconv"
 	"time"
 
 	"github.com/AbePlays/go-auth-api-system-design/internal/auth"
+	"github.com/AbePlays/go-auth-api-system-design/internal/limiter"
 	"github.com/AbePlays/go-auth-api-system-design/internal/store"
 	"github.com/AbePlays/go-auth-api-system-design/internal/utils"
 )
@@ -82,6 +84,18 @@ func (h *Handler) handleLogin(w http.ResponseWriter, r *http.Request) {
 	}
 
 	email := utils.NormalizeEmail(req.Email)
+	if h.limiters != nil {
+		decision, limit, ok := h.limiters.Allow("login_email", "email:"+email, limiter.IPKey(r))
+		if ok && !decision.Allowed {
+			w.Header().Set("X-RateLimit-Limit", strconv.Itoa(limit))
+			w.Header().Set("X-RateLimit-Remaining", strconv.Itoa(decision.Remaining))
+			w.Header().Set("X-RateLimit-Reset", strconv.FormatInt(decision.ResetAt, 10))
+			w.Header().Set("Retry-After", strconv.Itoa(decision.RetryAfter))
+			writeError(w, http.StatusTooManyRequests, "too many login attempts")
+			return
+		}
+	}
+
 	u, err := h.users.GetUserByEmail(r.Context(), email)
 	if err != nil {
 		if errors.Is(err, store.ErrUserNotFound) {

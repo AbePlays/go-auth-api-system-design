@@ -9,12 +9,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/AbePlays/go-auth-api-system-design/internal/limiter"
 	"github.com/AbePlays/go-auth-api-system-design/internal/store"
 )
 
 func newTestServer() http.Handler {
 	mem := store.NewMemoryStore()
-	return New(mem, mem, time.Hour, false).Routes()
+	return New(mem, mem, nil, time.Hour, false).Routes()
 }
 
 func doJSON(t *testing.T, srv http.Handler, method, path, body string, cookies ...*http.Cookie) *httptest.ResponseRecorder {
@@ -121,5 +122,26 @@ func TestRegisterLoginMeLogoutFlow(t *testing.T) {
 	// Reusing old cookie after logout -> 401.
 	if rec := doJSON(t, srv, http.MethodGet, "/me", "", sessionCookie); rec.Code != http.StatusUnauthorized {
 		t.Fatalf("GET /me after logout = %d, want 401", rec.Code)
+	}
+}
+
+func TestRateLimitRegister(t *testing.T) {
+	mem := store.NewMemoryStore()
+	lim, err := limiter.NewInMemory()
+	if err != nil {
+		t.Fatalf("limiter.NewInMemory failed: %v", err)
+	}
+	srv := New(mem, mem, lim, time.Hour, false).Routes()
+
+	for i := 0; i < 5; i++ {
+		rec := doJSON(t, srv, http.MethodPost, "/register", `{"email":"bad"}`)
+		if rec.Code != http.StatusBadRequest {
+			t.Fatalf("attempt %d = %d, want 400", i+1, rec.Code)
+		}
+	}
+
+	rec := doJSON(t, srv, http.MethodPost, "/register", `{"email":"bad"}`)
+	if rec.Code != http.StatusTooManyRequests {
+		t.Fatalf("6th attempt = %d, want 429", rec.Code)
 	}
 }

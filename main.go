@@ -8,6 +8,7 @@ import (
 
 	"github.com/AbePlays/go-auth-api-system-design/internal/api"
 	"github.com/AbePlays/go-auth-api-system-design/internal/config"
+	"github.com/AbePlays/go-auth-api-system-design/internal/limiter"
 	"github.com/AbePlays/go-auth-api-system-design/internal/store"
 	"github.com/redis/go-redis/v9"
 )
@@ -41,7 +42,12 @@ func main() {
 	defer func() { _ = redisClient.Close() }()
 
 	sessions := store.NewRedisSessionStore(redisClient)
-	h := api.New(users, sessions, cfg.SessionTTL, cfg.CookieSecure)
+	limiters, err := limiter.New(redisClient)
+	if err != nil {
+		slog.Error("limiter init failed", "error", err)
+		os.Exit(1)
+	}
+	h := api.New(users, sessions, limiters, cfg.SessionTTL, cfg.CookieSecure)
 
 	slog.Info("listening", "port", cfg.Port)
 	if err := http.ListenAndServe(":"+cfg.Port, h.Routes()); err != nil {

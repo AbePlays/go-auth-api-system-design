@@ -5,6 +5,7 @@ go 1.27.5
 require golang.org/x/crypto v0.62.0
 
 require (
+	github.com/AbePlays/go-rate-limiter-system-design v0.1.0 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/jackc/pgpassfile v1.0.0 // indirect
 	github.com/jackc/pgservicefile v0.0.0-20240606120523-5a60cdf6a761 // indirect
