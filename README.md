@@ -82,12 +82,22 @@ GET  /healthz                                           -> 200 { "status": "ok" 
 
 ## Getting Started
 
+### Run the full stack in Docker
+
 ```bash
-go run .
+make compose-up
 curl http://localhost:8080/healthz
 ```
 
-`PORT` defaults to `8080` for now.
+Compose starts Postgres and Redis, waits for both health checks, runs database migrations, and then starts the API. The default Compose settings are for local development (`COOKIE_SECURE=false`). Stop the stack with `make compose-down`; remove its database volume with `make reset`.
+
+### Run the API on the host
+
+Start only the dependencies with `docker compose up -d db redis`, then run:
+
+```bash
+make run
+```
 
 ## License
 
