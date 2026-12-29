@@ -5,3 +5,5 @@ authapi
 bin/
 .env
 .DS_Store
+go-auth-api-system-design
+/authapi
