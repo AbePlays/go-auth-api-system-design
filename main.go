@@ -1,10 +1,13 @@
 package main
 
 import (
-	"encoding/json"
 	"log/slog"
 	"net/http"
 	"os"
+	"time"
+
+	"github.com/AbePlays/go-auth-api-system-design/internal/api"
+	"github.com/AbePlays/go-auth-api-system-design/internal/store"
 )
 
 func main() {
@@ -13,14 +16,11 @@ func main() {
 		port = "8080"
 	}
 
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
-	})
+	mem := store.NewMemoryStore()
+	h := api.New(mem, mem, 24*time.Hour, false)
 
 	slog.Info("listening", "port", port)
-	if err := http.ListenAndServe(":"+port, mux); err != nil {
+	if err := http.ListenAndServe(":"+port, h.Routes()); err != nil {
 		slog.Error("server failed", "error", err)
 		os.Exit(1)
 	}
