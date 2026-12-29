@@ -38,17 +38,21 @@ Build an auth service that:
 - Multi-factor auth
 - Admin/roles UI
 
-## Open Design Decisions
+## Design Decisions
 
-Fill these in before implementation starts. Each one changes the schema and middleware.
+Settled in Stage 0. Each one shapes the schema and middleware.
 
-- [ ] **Credential model:** sessions (opaque token + server-side store) vs JWTs vs both. Where is state stored? What does logout/password-change revocation look like?
-- [ ] **Storage:** Postgres, Redis, or both. Which tables/keys exist?
-- [ ] **Password hashing:** algorithm choice, cost, and column size.
-- [ ] **Rate limit policies:** which routes, what limits, which key (IP / username / user ID), fail-open or fail-closed.
-- [ ] **Repo shape:** single service repo, or an importable auth package plus demo app (like the rate limiter)?
-- [ ] **Transport:** cookie-based (web) or `Authorization` header (API clients) or both.
-- [ ] **Config:** which environment variables are required, which have defaults.
+- [x] **Credential model:** opaque session ID in an httpOnly cookie (`Secure`, `SameSite=Lax`), stored server-side (token hashed at rest). Logout deletes the session; password change invalidates all of the user's sessions.
+- [x] **Storage:** Postgres for users (source of truth); Redis for sessions (TTL expiry). Session lookups failing on Redis errors should fail closed (treat as logged out).
+- [x] **Password hashing:** bcrypt (`golang.org/x/crypto/bcrypt`), cost 12 by default; `password_hash TEXT` column (bcrypt output is 60 bytes). Never logged.
+- [x] **Rate limit policies:** Redis-backed, fail-closed on Redis errors (the library default).
+  - `POST /register` — sliding window, 5/min per client IP.
+  - `POST /login` — sliding window, 5/min per client IP **and** 10/min per normalized email (catches both IP spraying and distributed attacks on one account).
+  - `GET /me` + protected routes — token bucket, 60 burst / 1 per sec per authenticated user ID (falls back to IP key before auth).
+  - `/healthz` — not rate limited.
+- [x] **Repo shape:** single service repo with `internal/` packages (`internal/auth`, `internal/store`, `internal/limiter`, `internal/ui`, `internal/config`). The HTTP API is the reuse boundary for the chat app; no top-level importable auth package.
+- [x] **Transport:** httpOnly cookie (`session_id`) for browser sessions.
+- [x] **Config:** `PORT` (default `8080`), `DATABASE_URL` (required), `REDIS_URL` (required), `SESSION_TTL_HOURS` (default `24`), `COOKIE_SECURE` (default `true`; set `false` for local HTTP).
 
 ## API Design
 
@@ -68,7 +72,7 @@ GET  /healthz                                           -> 200 { "status": "ok" 
 | ---- | ------ |
 | Repo scaffold, CI, Makefile | Implemented |
 | `/healthz` skeleton server | Implemented |
-| Design decisions | Open |
+| Design decisions | Settled (Stage 0) |
 | Schema + migrations | Not started |
 | Register / login / logout / me | Not started |
 | Auth middleware | Not started |
