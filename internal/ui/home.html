@@ -1,0 +1,24 @@
+{{define "content"}}
+<h1>Welcome to key.auth</h1>
+<p class="subtitle">Session-based authentication for applications that need a simple identity layer.</p>
+
+<div class="cards">
+  <section class="card">
+    <div class="label">New here?</div>
+    <div class="value">Create an account</div>
+    <p class="sub">Register with your email and password.</p>
+    <p class="meta"><a href="/register">Get started →</a></p>
+  </section>
+  <section class="card">
+    <div class="label">Already registered?</div>
+    <div class="value">Sign in</div>
+    <p class="sub">Pick up your existing session.</p>
+    <p class="meta"><a href="/login">Go to login →</a></p>
+  </section>
+  <section class="card">
+    <div class="label">Included</div>
+    <div class="value">Protected routes</div>
+    <p class="sub">HttpOnly sessions, logout, and request limits.</p>
+  </section>
+</div>
+{{end}}

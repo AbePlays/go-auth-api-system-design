@@ -3,8 +3,10 @@ package api
 import (
 	"encoding/json"
 	"errors"
+	"mime"
 	"net/http"
 	"net/mail"
+	"net/url"
 	"strconv"
 	"time"
 
@@ -40,46 +42,50 @@ func newUserResponse(u store.User) userResponse {
 
 func (h *Handler) handleRegister(w http.ResponseWriter, r *http.Request) {
 	var req registerRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid request payload")
+	if err := decodeCredentials(r, &req.Email, &req.Password); err != nil {
+		h.respondAuthError(w, r, http.StatusBadRequest, "invalid request payload", "/register")
 		return
 	}
 
 	req.Email = utils.NormalizeEmail(req.Email)
 	addr, err := mail.ParseAddress(req.Email)
 	if err != nil || addr.Address != req.Email {
-		writeError(w, http.StatusBadRequest, "invalid email")
+		h.respondAuthError(w, r, http.StatusBadRequest, "invalid email", "/register")
 		return
 	}
 
 	if !utils.ValidatePassword(req.Password) {
-		writeError(w, http.StatusBadRequest, "invalid password")
+		h.respondAuthError(w, r, http.StatusBadRequest, "invalid password", "/register")
 		return
 	}
 
 	hash, err := auth.HashPassword(req.Password)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "internal server error")
+		h.respondAuthError(w, r, http.StatusInternalServerError, "internal server error", "/register")
 		return
 	}
 
 	u, err := h.users.CreateUser(r.Context(), req.Email, hash)
 	if err != nil {
 		if errors.Is(err, store.ErrEmailTaken) {
-			writeError(w, http.StatusConflict, "email already registered")
+			h.respondAuthError(w, r, http.StatusConflict, "email already registered", "/register")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "internal server error")
+		h.respondAuthError(w, r, http.StatusInternalServerError, "internal server error", "/register")
 		return
 	}
 
+	if isBrowserForm(r) {
+		http.Redirect(w, r, "/login?notice=account_created", http.StatusSeeOther)
+		return
+	}
 	writeJSON(w, http.StatusCreated, newUserResponse(u))
 }
 
 func (h *Handler) handleLogin(w http.ResponseWriter, r *http.Request) {
 	var req loginRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid request payload")
+	if err := decodeCredentials(r, &req.Email, &req.Password); err != nil {
+		h.respondAuthError(w, r, http.StatusBadRequest, "invalid request payload", "/login")
 		return
 	}
 
@@ -99,41 +105,88 @@ func (h *Handler) handleLogin(w http.ResponseWriter, r *http.Request) {
 	u, err := h.users.GetUserByEmail(r.Context(), email)
 	if err != nil {
 		if errors.Is(err, store.ErrUserNotFound) {
-			writeError(w, http.StatusUnauthorized, "invalid credentials")
+			h.respondAuthError(w, r, http.StatusUnauthorized, "invalid credentials", "/login")
 			return
 		}
-		writeError(w, http.StatusInternalServerError, "internal server error")
+		h.respondAuthError(w, r, http.StatusInternalServerError, "internal server error", "/login")
 		return
 	}
 
 	if !auth.VerifyPassword(u.PasswordHash, req.Password) {
-		writeError(w, http.StatusUnauthorized, "invalid credentials")
+		h.respondAuthError(w, r, http.StatusUnauthorized, "invalid credentials", "/login")
 		return
 	}
 
 	raw, hash, err := auth.NewSessionToken()
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "internal server error")
+		h.respondAuthError(w, r, http.StatusInternalServerError, "internal server error", "/login")
 		return
 	}
 
 	if err := h.sessions.CreateSession(r.Context(), hash, u.ID, h.sessionTTL); err != nil {
-		writeError(w, http.StatusInternalServerError, "internal server error")
+		h.respondAuthError(w, r, http.StatusInternalServerError, "internal server error", "/login")
 		return
 	}
 
 	h.setSessionCookie(w, raw, int(h.sessionTTL.Seconds()))
+	if isBrowserForm(r) {
+		http.Redirect(w, r, "/account", http.StatusSeeOther)
+		return
+	}
 	writeJSON(w, http.StatusOK, newUserResponse(u))
 }
 
 func (h *Handler) handleLogout(w http.ResponseWriter, r *http.Request) {
 	if c, err := r.Cookie(sessionCookieName); err == nil && c.Value != "" {
 		if err := h.sessions.DeleteSession(r.Context(), auth.HashSessionToken(c.Value)); err != nil {
+			if isBrowserForm(r) {
+				http.Redirect(w, r, "/account?error=logout_failed", http.StatusSeeOther)
+				return
+			}
 			writeError(w, http.StatusInternalServerError, "internal server error")
 			return
 		}
 	}
 
 	h.setSessionCookie(w, "", -1)
+	if isBrowserForm(r) {
+		http.Redirect(w, r, "/login?notice=signed_out", http.StatusSeeOther)
+		return
+	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func decodeCredentials(r *http.Request, email, password *string) error {
+	if isBrowserForm(r) {
+		if err := r.ParseForm(); err != nil {
+			return err
+		}
+		*email = r.FormValue("email")
+		*password = r.FormValue("password")
+		return nil
+	}
+
+	var req struct {
+		Email    string `json:"email"`
+		Password string `json:"password"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		return err
+	}
+	*email = req.Email
+	*password = req.Password
+	return nil
+}
+
+func isBrowserForm(r *http.Request) bool {
+	mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	return err == nil && mediaType == "application/x-www-form-urlencoded"
+}
+
+func (h *Handler) respondAuthError(w http.ResponseWriter, r *http.Request, status int, message, path string) {
+	if isBrowserForm(r) {
+		http.Redirect(w, r, path+"?error="+url.QueryEscape(message), http.StatusSeeOther)
+		return
+	}
+	writeError(w, status, message)
 }

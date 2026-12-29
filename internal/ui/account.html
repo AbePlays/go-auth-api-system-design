@@ -1,0 +1,37 @@
+{{define "content"}}
+<h1>Your account</h1>
+<p class="subtitle">You’re signed in. This page is protected by your session cookie.</p>
+{{if .Error}}<p class="message error" role="alert">{{.Error}}</p>{{end}}
+
+<div class="cards">
+  <section class="card">
+    <div class="label">Email</div>
+    <div class="value">{{.UserEmail}}</div>
+  </section>
+  <section class="card">
+    <div class="label">Session</div>
+    <div class="value"><span class="pill active">Active</span></div>
+    <p class="sub">Stored in Redis with a fixed expiry.</p>
+  </section>
+  <section class="card">
+    <div class="label">User ID</div>
+    <div class="value" style="font-size:.82rem;font-family:ui-monospace,monospace">{{.UserID}}</div>
+  </section>
+</div>
+
+<section class="block">
+  <h2>Protected route</h2>
+  <div class="protected-panel">
+    <div class="protected-content">
+      <div class="access-mark" aria-hidden="true">✓</div>
+      <strong>Access granted</strong>
+      <p>Your session passed the checks required to view this page.</p>
+      <ul class="check-list">
+        <li><span>✓</span> Session cookie verified</li>
+        <li><span>✓</span> Session found in Redis</li>
+        <li><span>✓</span> Account loaded from Postgres</li>
+      </ul>
+    </div>
+  </div>
+</section>
+{{end}}

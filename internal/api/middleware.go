@@ -20,25 +20,9 @@ func userFromContext(ctx context.Context) (store.User, bool) {
 
 func (h *Handler) requireAuth(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		c, err := r.Cookie(sessionCookieName)
-		if err != nil || c.Value == "" {
-			writeError(w, http.StatusUnauthorized, "unauthorized")
-			return
-		}
-
-		sess, err := h.sessions.GetSession(r.Context(), auth.HashSessionToken(c.Value))
+		u, err := h.currentUser(r)
 		if err != nil {
-			if errors.Is(err, store.ErrSessionNotFound) {
-				writeError(w, http.StatusUnauthorized, "unauthorized")
-				return
-			}
-			writeError(w, http.StatusInternalServerError, "internal server error")
-			return
-		}
-
-		u, err := h.users.GetUserByID(r.Context(), sess.UserID)
-		if err != nil {
-			if errors.Is(err, store.ErrUserNotFound) {
+			if errors.Is(err, store.ErrSessionNotFound) || errors.Is(err, store.ErrUserNotFound) {
 				writeError(w, http.StatusUnauthorized, "unauthorized")
 				return
 			}
@@ -49,6 +33,37 @@ func (h *Handler) requireAuth(next http.HandlerFunc) http.HandlerFunc {
 		ctx := context.WithValue(r.Context(), userContextKey, u)
 		next(w, r.WithContext(ctx))
 	}
+}
+
+func (h *Handler) requirePageAuth(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		u, err := h.currentUser(r)
+		if err != nil {
+			if errors.Is(err, store.ErrSessionNotFound) || errors.Is(err, store.ErrUserNotFound) {
+				http.Redirect(w, r, "/login?notice=please_sign_in", http.StatusSeeOther)
+				return
+			}
+			http.Error(w, "authentication service unavailable", http.StatusInternalServerError)
+			return
+		}
+
+		ctx := context.WithValue(r.Context(), userContextKey, u)
+		next(w, r.WithContext(ctx))
+	}
+}
+
+func (h *Handler) currentUser(r *http.Request) (store.User, error) {
+	c, err := r.Cookie(sessionCookieName)
+	if err != nil || c.Value == "" {
+		return store.User{}, store.ErrSessionNotFound
+	}
+
+	sess, err := h.sessions.GetSession(r.Context(), auth.HashSessionToken(c.Value))
+	if err != nil {
+		return store.User{}, err
+	}
+
+	return h.users.GetUserByID(r.Context(), sess.UserID)
 }
 
 func (h *Handler) handleMe(w http.ResponseWriter, r *http.Request) {

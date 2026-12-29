@@ -1,0 +1,31 @@
+{{define "content"}}
+<article class="about">
+  <span class="emoji">🔐</span>
+  <h1>About this little project</h1>
+  <p>An authentication API built in Go to explore sessions, protected routes, and the systems around them.</p>
+
+  <h2>What’s under the hood</h2>
+  <ul>
+    <li>PostgreSQL stores users and bcrypt password hashes</li>
+    <li>Opaque session tokens are stored in Redis with a fixed expiry</li>
+    <li>HttpOnly cookies carry sessions between browser requests</li>
+    <li>Protected routes validate the session before returning data</li>
+    <li>Register and login endpoints use Redis-backed rate limits</li>
+    <li>Both JSON API requests and browser forms use the same auth handlers</li>
+  </ul>
+
+  <h2>Tech stack</h2>
+  <ul>
+    <li>Go and net/http</li>
+    <li>PostgreSQL and Redis</li>
+    <li>Docker Compose for local development</li>
+    <li>Plain HTML and CSS with Go templates</li>
+  </ul>
+
+  <h2>Source</h2>
+  <p>This project is open source. <a href="https://github.com/AbePlays/go-auth-api-system-design" rel="noopener">View it on GitHub</a>.</p>
+
+  <hr>
+  <p class="footer">Made for learning system design the hands-on way.</p>
+</article>
+{{end}}

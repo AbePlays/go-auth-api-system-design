@@ -1,0 +1,18 @@
+{{define "content"}}
+<div class="form-card">
+  <h1>Sign in</h1>
+  <p class="subtitle">Enter your email and password to continue.</p>
+  {{if .Error}}<p class="message error" role="alert">{{.Error}}</p>{{end}}
+  {{if eq .Notice "account_created"}}<p class="message notice" role="status">Account created. You can sign in now.</p>{{end}}
+  {{if eq .Notice "signed_out"}}<p class="message notice" role="status">You’re signed out.</p>{{end}}
+  {{if eq .Notice "please_sign_in"}}<p class="message notice" role="status">Sign in to view that page.</p>{{end}}
+  <form method="post" action="/login">
+    <label class="field" for="email">Email</label>
+    <input id="email" type="email" name="email" autocomplete="email" required autofocus>
+    <label class="field" for="password">Password</label>
+    <input id="password" type="password" name="password" autocomplete="current-password" required>
+    <button type="submit">Sign in</button>
+  </form>
+  <p class="form-foot">Need an account? <a href="/register">Register</a></p>
+</div>
+{{end}}

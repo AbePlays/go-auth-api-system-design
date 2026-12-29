@@ -71,14 +71,15 @@ GET  /healthz                                           -> 200 { "status": "ok" 
 | Area | Status |
 | ---- | ------ |
 | Repo scaffold, CI, Makefile | Implemented |
-| `/healthz` skeleton server | Implemented |
+| `/healthz` endpoint | Implemented |
 | Design decisions | Settled (Stage 0) |
-| Schema + migrations | Not started |
-| Register / login / logout / me | Not started |
-| Auth middleware | Not started |
-| Rate limiter integration | Not started |
-| Tests | Not started |
-| Bruno collection | Not started |
+| Schema + migrations | Implemented |
+| Register / login / logout / me | Implemented |
+| Auth middleware | Implemented |
+| Rate limiter integration | Implemented |
+| Server-rendered Keyring UI | Implemented |
+| Tests | Implemented |
+| Bruno collection | Implemented |
 
 ## Getting Started
 

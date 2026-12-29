@@ -1,0 +1,134 @@
+{{define "layout"}}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{.Title}} · key.auth</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔐</text></svg>">
+  <style>
+    :root {
+      --bg: #eff6ff; --surface: #fff; --text: #172554; --muted: #64748b;
+      --border: #bfdbfe; --accent: #2563eb; --accent-soft: #dbeafe; --lavender: #7c3aed;
+      --success: #059669; --error: #e11d48;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      background-image:
+        radial-gradient(ellipse at 10% 0%, #dbeafe 0%, transparent 50%),
+        radial-gradient(ellipse at 90% 100%, #ede9fe 0%, transparent 45%);
+      color: var(--text); line-height: 1.5; min-height: 100vh;
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1rem 1.75rem; background: rgba(255,255,255,.8);
+      backdrop-filter: blur(10px); border-bottom: 1px solid var(--border);
+    }
+    header a.logo { color: var(--accent); text-decoration: none; font-size: 1.1rem; font-weight: 800; }
+    header a.logo span { color: var(--lavender); font-weight: 600; }
+    header nav { display: flex; align-items: center; gap: 1rem; }
+    header nav a, header nav button {
+      color: var(--muted); text-decoration: none; font: inherit; font-size: .875rem;
+      font-weight: 600; background: none; border: 0; cursor: pointer;
+    }
+    header nav a:hover, header nav button:hover { color: var(--accent); }
+    header nav form { margin: 0; }
+    main { max-width: 920px; margin: 2rem auto; padding: 0 1.25rem; }
+    h1 { font-size: 1.55rem; font-weight: 800; letter-spacing: -.03em; margin-bottom: 1rem; }
+    h2 { font-size: 1rem; font-weight: 800; margin-bottom: .5rem; }
+    .subtitle { color: var(--muted); margin-bottom: 1.5rem; margin-top: -.5rem; }
+    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: .85rem; margin-bottom: 1.35rem; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+      padding: 1.15rem 1.1rem; box-shadow: 0 4px 14px rgba(37,99,235,.06);
+    }
+    .card .label, label.field {
+      display: block; color: var(--muted); font-size: .7rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .06em;
+    }
+    .card .value { margin-top: .25rem; font-size: 1.15rem; font-weight: 800; overflow-wrap: anywhere; }
+    .card .sub { color: var(--muted); font-size: .8rem; margin-top: .3rem; }
+    .form-card {
+      max-width: 540px; margin: 0 auto; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 20px; padding: 1.75rem; box-shadow: 0 4px 14px rgba(37,99,235,.06);
+    }
+    .form-card h1 { margin-bottom: .35rem; }
+    .form-card .subtitle { margin: 0 0 1.35rem; }
+    label.field { margin-bottom: .35rem; }
+    input[type="email"], input[type="password"] {
+      width: 100%; padding: .7rem .85rem; margin-bottom: 1rem;
+      border: 1.5px solid var(--border); border-radius: 12px;
+      color: var(--text); background: var(--bg); font: inherit; font-size: .95rem;
+    }
+    input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    button[type="submit"], a.button {
+      display: inline-block; width: 100%; padding: .75rem 1.2rem;
+      border: 0; border-radius: 999px; color: #fff; background: var(--accent);
+      font: inherit; font-size: .95rem; font-weight: 700; text-align: center;
+      text-decoration: none; cursor: pointer;
+    }
+    button[type="submit"]:hover, a.button:hover { background: #1d4ed8; }
+    .form-foot, .meta { color: var(--muted); font-size: .85rem; margin-top: 1rem; }
+    .form-foot a, .meta a { color: var(--accent); font-weight: 700; text-decoration: none; }
+    .message { border-radius: 12px; padding: .7rem .85rem; margin: 0 0 1rem; font-size: .88rem; }
+    .message.error { color: #9f1239; background: #ffe4e6; }
+    .message.notice { color: #065f46; background: #d1fae5; }
+    .block {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+      padding: 1.25rem 1.35rem; margin-bottom: 1rem; box-shadow: 0 4px 14px rgba(37,99,235,.06);
+    }
+    .block h2 { color: var(--muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; margin-bottom: .6rem; }
+    .pill { display: inline-block; padding: .2rem .65rem; border-radius: 999px; font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+    .pill.active { color: #065f46; background: #d1fae5; }
+    .protected-panel {
+      display: grid; place-items: center; text-align: center;
+      border: 1.5px dashed var(--border); border-radius: 14px; padding: 1.5rem;
+      color: var(--muted); background: #f8faff;
+    }
+    .protected-panel strong { display: block; color: var(--text); margin-bottom: .25rem; }
+    .protected-content { width: min(100%, 420px); }
+    .protected-content p { font-size: .86rem; }
+    .access-mark { width: 36px; height: 36px; display: grid; place-items: center; margin: 0 auto .65rem; border-radius: 50%; color: #065f46; background: #d1fae5; font-weight: 800; }
+    .check-list { display: grid; gap: .5rem; margin: 1rem auto 0; padding: 0; list-style: none; text-align: left; }
+    .check-list li { display: flex; align-items: center; gap: .55rem; padding: .55rem .7rem; border: 1px solid #dbeafe; border-radius: 10px; color: var(--text); background: var(--surface); font-size: .84rem; }
+    .check-list li span { color: var(--success); font-weight: 800; }
+    .actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
+    .actions a { width: auto; padding: .55rem .85rem; font-size: .82rem; }
+    .empty { text-align: center; color: var(--muted); padding: 2rem 1rem; }
+    .about { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 2.5rem; color: #334155; box-shadow: 0 4px 14px rgba(37,99,235,.06); line-height: 1.65; }
+    .about .emoji { display: block; margin-bottom: 1rem; font-size: 2.5rem; line-height: 1; }
+    .about h1 { margin-bottom: .75rem; color: var(--text); font-size: 1.7rem; }
+    .about h2 { margin: 2rem 0 .75rem; padding-bottom: .4rem; border-bottom: 2px solid var(--border); color: var(--accent); font-size: .75rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; }
+    .about ul { margin: 0; padding-left: 1.25rem; }
+    .about li { margin-bottom: .5rem; }
+    .about li::marker { color: var(--accent); }
+    .about p { margin-bottom: .75rem; }
+    .about a { color: var(--accent); font-weight: 600; }
+    .about hr { margin: 2rem 0 1.25rem; border: 0; border-top: 2px dashed var(--border); }
+    .about .footer { color: var(--muted); font-size: .9rem; }
+    @media (max-width: 640px) {
+      header { padding: 1rem 1.1rem; }
+      header nav { gap: .7rem; }
+      .cards { grid-template-columns: 1fr; }
+      .form-card { padding: 1.4rem; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="/" class="logo">key<span>.auth</span></a>
+    <nav>
+      {{if .IsSignedIn}}
+        <a href="/account">Account</a>
+        <form method="post" action="/logout"><button type="submit">Sign out</button></form>
+      {{else}}
+        <a href="/about">About</a>
+      {{end}}
+    </nav>
+  </header>
+  <main>{{template "content" .}}</main>
+</body>
+</html>
+{{end}}

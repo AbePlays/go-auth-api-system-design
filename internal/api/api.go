@@ -7,6 +7,7 @@ import (
 
 	"github.com/AbePlays/go-auth-api-system-design/internal/limiter"
 	"github.com/AbePlays/go-auth-api-system-design/internal/store"
+	"github.com/AbePlays/go-auth-api-system-design/internal/ui"
 	"github.com/AbePlays/go-rate-limiter-system-design/ratelimit"
 )
 
@@ -18,6 +19,7 @@ type Handler struct {
 	limiters     *ratelimit.PolicySet
 	sessionTTL   time.Duration
 	cookieSecure bool
+	pages        *ui.Handler
 }
 
 func New(users store.UserStore, sessions store.SessionStore, limiters *ratelimit.PolicySet, sessionTTL time.Duration, cookieSecure bool) *Handler {
@@ -27,11 +29,17 @@ func New(users store.UserStore, sessions store.SessionStore, limiters *ratelimit
 		limiters:     limiters,
 		sessionTTL:   sessionTTL,
 		cookieSecure: cookieSecure,
+		pages:        ui.New(),
 	}
 }
 
 func (h *Handler) Routes() *http.ServeMux {
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET /{$}", h.handleHomePage)
+	mux.HandleFunc("GET /about", h.handleAboutPage)
+	mux.HandleFunc("GET /login", h.handleLoginPage)
+	mux.HandleFunc("GET /register", h.handleRegisterPage)
+	mux.HandleFunc("GET /account", h.requirePageAuth(h.rateLimit("api", userOrIPKey, h.handleAccountPage)))
 	mux.HandleFunc("GET /healthz", h.handleHealthz)
 	mux.HandleFunc("POST /register", h.rateLimit("register", limiter.IPKey, h.handleRegister))
 	mux.HandleFunc("POST /login", h.rateLimit("login_ip", limiter.IPKey, h.handleLogin))
