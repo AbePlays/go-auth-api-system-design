@@ -1,0 +1,20 @@
+meta {
+  name: Me
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/me
+  body: none
+  auth: none
+}
+
+docs {
+  Returns the currently authenticated user. Run Login first so Bruno sends the session_id cookie.
+}
+
+script:post-response {
+  expect(res.getStatus()).to.equal(200);
+  expect(res.getBody().email).to.equal(bru.getEnvVar("email"));
+}

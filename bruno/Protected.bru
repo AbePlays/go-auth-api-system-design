@@ -1,0 +1,20 @@
+meta {
+  name: Protected
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/protected
+  body: none
+  auth: none
+}
+
+docs {
+  Demo protected route guarded by requireAuth middleware. Run Login first.
+}
+
+script:post-response {
+  expect(res.getStatus()).to.equal(200);
+  expect(res.getBody().message).to.equal("authenticated");
+}
