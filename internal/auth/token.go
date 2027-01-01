@@ -25,3 +25,13 @@ func HashSessionToken(raw string) string {
 	sum := sha256.Sum256([]byte(raw))
 	return hex.EncodeToString(sum[:])
 }
+
+func NewAuthorizationCode() (raw, hash string, err error) {
+	return NewSessionToken()
+}
+
+// CodeChallengeS256 returns the PKCE S256 challenge for a verifier.
+func CodeChallengeS256(verifier string) string {
+	sum := sha256.Sum256([]byte(verifier))
+	return base64.RawURLEncoding.EncodeToString(sum[:])
+}

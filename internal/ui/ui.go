@@ -13,6 +13,7 @@ type PageData struct {
 	Title      string
 	Error      string
 	Notice     string
+	ReturnTo   string
 	UserEmail  string
 	UserID     string
 	IsSignedIn bool

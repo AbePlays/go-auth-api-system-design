@@ -10,7 +10,19 @@ import (
 	"github.com/AbePlays/go-auth-api-system-design/internal/utils"
 )
 
+type authorizationCode struct {
+	userID        string
+	clientID      string
+	redirectURI   string
+	codeChallenge string
+	expiresAt     time.Time
+	consumed      bool
+}
+
 type MemoryStore struct {
+	authCodes    map[string]authorizationCode
+	authClients  map[string]AuthorizationClient
+	redirectURIs map[string]map[string]struct{}
 	mu           sync.RWMutex
 	userIdMap    map[string]User
 	userEmailMap map[string]User
@@ -19,6 +31,9 @@ type MemoryStore struct {
 
 func NewMemoryStore() *MemoryStore {
 	return &MemoryStore{
+		authCodes:    make(map[string]authorizationCode),
+		authClients:  make(map[string]AuthorizationClient),
+		redirectURIs: make(map[string]map[string]struct{}),
 		userIdMap:    make(map[string]User),
 		userEmailMap: make(map[string]User),
 		sessions:     make(map[string]Session),
@@ -127,4 +142,56 @@ func newID() (string, error) {
 		return "", err
 	}
 	return hex.EncodeToString(b), nil
+}
+
+func (m *MemoryStore) RegisterAuthorizationClient(clientID, secretHash string, redirectURIs []string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.authClients[clientID] = AuthorizationClient{ID: clientID, SecretHash: secretHash}
+	allowed := make(map[string]struct{}, len(redirectURIs))
+	for _, redirectURI := range redirectURIs {
+		allowed[redirectURI] = struct{}{}
+	}
+	m.redirectURIs[clientID] = allowed
+}
+
+func (m *MemoryStore) GetAuthorizationClient(_ context.Context, clientID string) (AuthorizationClient, error) {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	client, ok := m.authClients[clientID]
+	if !ok || client.Disabled {
+		return AuthorizationClient{}, ErrAuthorizationClientInvalid
+	}
+	return client, nil
+}
+
+func (m *MemoryStore) IsRedirectURIAllowed(_ context.Context, clientID, redirectURI string) error {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	if _, ok := m.redirectURIs[clientID][redirectURI]; !ok {
+		return ErrAuthorizationClientInvalid
+	}
+	return nil
+}
+
+func (m *MemoryStore) CreateAuthorizationCode(_ context.Context, codeHash, clientID, redirectURI, codeChallenge, userID string, ttl time.Duration) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.authCodes[codeHash] = authorizationCode{
+		userID: userID, clientID: clientID, redirectURI: redirectURI, codeChallenge: codeChallenge,
+		expiresAt: time.Now().Add(ttl),
+	}
+	return nil
+}
+
+func (m *MemoryStore) ConsumeAuthorizationCode(_ context.Context, codeHash, clientID, redirectURI, codeChallenge string) (string, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	code, ok := m.authCodes[codeHash]
+	if !ok || code.consumed || code.clientID != clientID || code.redirectURI != redirectURI || code.codeChallenge != codeChallenge || !time.Now().Before(code.expiresAt) {
+		return "", ErrAuthorizationCodeInvalid
+	}
+	code.consumed = true
+	m.authCodes[codeHash] = code
+	return code.userID, nil
 }

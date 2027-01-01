@@ -4,12 +4,13 @@
   <p class="subtitle">A valid email and a password of at least 6 characters.</p>
   {{if .Error}}<p class="message error" role="alert">{{.Error}}</p>{{end}}
   <form method="post" action="/register">
+    <input type="hidden" name="return_to" value="{{.ReturnTo}}">
     <label class="field" for="email">Email</label>
     <input id="email" type="email" name="email" autocomplete="email" required autofocus>
     <label class="field" for="password">Password</label>
     <input id="password" type="password" name="password" autocomplete="new-password" minlength="6" required>
     <button type="submit">Create account</button>
   </form>
-  <p class="form-foot">Already registered? <a href="/login">Sign in</a></p>
+  <p class="form-foot">Already registered? <a href="/login{{if .ReturnTo}}?return_to={{urlquery .ReturnTo}}{{end}}">Sign in</a></p>
 </div>
 {{end}}

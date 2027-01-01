@@ -14,22 +14,24 @@ import (
 const sessionCookieName = "session_id"
 
 type Handler struct {
-	users        store.UserStore
-	sessions     store.SessionStore
-	limiters     *ratelimit.PolicySet
-	sessionTTL   time.Duration
-	cookieSecure bool
-	pages        *ui.Handler
+	authorizationCodes store.AuthorizationCodeStore
+	users              store.UserStore
+	sessions           store.SessionStore
+	limiters           *ratelimit.PolicySet
+	sessionTTL         time.Duration
+	cookieSecure       bool
+	pages              *ui.Handler
 }
 
-func New(users store.UserStore, sessions store.SessionStore, limiters *ratelimit.PolicySet, sessionTTL time.Duration, cookieSecure bool) *Handler {
+func New(authorizationCodes store.AuthorizationCodeStore, users store.UserStore, sessions store.SessionStore, limiters *ratelimit.PolicySet, sessionTTL time.Duration, cookieSecure bool) *Handler {
 	return &Handler{
-		users:        users,
-		sessions:     sessions,
-		limiters:     limiters,
-		sessionTTL:   sessionTTL,
-		cookieSecure: cookieSecure,
-		pages:        ui.New(),
+		authorizationCodes: authorizationCodes,
+		users:              users,
+		sessions:           sessions,
+		limiters:           limiters,
+		sessionTTL:         sessionTTL,
+		cookieSecure:       cookieSecure,
+		pages:              ui.New(),
 	}
 }
 
@@ -38,12 +40,14 @@ func (h *Handler) Routes() *http.ServeMux {
 	mux.HandleFunc("GET /{$}", h.handleHomePage)
 	mux.HandleFunc("GET /about", h.handleAboutPage)
 	mux.HandleFunc("GET /login", h.handleLoginPage)
+	mux.HandleFunc("GET /authorize", h.handleAuthorize)
 	mux.HandleFunc("GET /register", h.handleRegisterPage)
 	mux.HandleFunc("GET /account", h.requirePageAuth(h.rateLimit("api", userOrIPKey, h.handleAccountPage)))
 	mux.HandleFunc("GET /healthz", h.handleHealthz)
 	mux.HandleFunc("POST /register", h.rateLimit("register", limiter.IPKey, h.handleRegister))
 	mux.HandleFunc("POST /login", h.rateLimit("login_ip", limiter.IPKey, h.handleLogin))
 	mux.HandleFunc("POST /logout", h.handleLogout)
+	mux.HandleFunc("POST /auth/code/exchange", h.handleAuthorizationCodeExchange)
 	mux.HandleFunc("GET /me", h.requireAuth(h.rateLimit("api", userOrIPKey, h.handleMe)))
 	mux.HandleFunc("GET /protected", h.requireAuth(h.rateLimit("api", userOrIPKey, h.handleProtected)))
 	return mux

@@ -7,6 +7,7 @@
   {{if eq .Notice "signed_out"}}<p class="message notice" role="status">You’re signed out.</p>{{end}}
   {{if eq .Notice "please_sign_in"}}<p class="message notice" role="status">Sign in to view that page.</p>{{end}}
   <form method="post" action="/login">
+    <input type="hidden" name="return_to" value="{{.ReturnTo}}">
     <label class="field" for="email">Email</label>
     <input id="email" type="email" name="email" autocomplete="email" required autofocus>
     <label class="field" for="password">Password</label>

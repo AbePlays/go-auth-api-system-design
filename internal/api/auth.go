@@ -76,7 +76,11 @@ func (h *Handler) handleRegister(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if isBrowserForm(r) {
-		http.Redirect(w, r, "/login?notice=account_created", http.StatusSeeOther)
+		loginURL := "/login?notice=account_created"
+		if returnTo := safeAuthorizationReturn(r.FormValue("return_to")); returnTo != "" {
+			loginURL += "&return_to=" + url.QueryEscape(returnTo)
+		}
+		http.Redirect(w, r, loginURL, http.StatusSeeOther)
 		return
 	}
 	writeJSON(w, http.StatusCreated, newUserResponse(u))
@@ -130,6 +134,10 @@ func (h *Handler) handleLogin(w http.ResponseWriter, r *http.Request) {
 
 	h.setSessionCookie(w, raw, int(h.sessionTTL.Seconds()))
 	if isBrowserForm(r) {
+		if returnTo := safeAuthorizationReturn(r.FormValue("return_to")); returnTo != "" {
+			http.Redirect(w, r, returnTo, http.StatusSeeOther)
+			return
+		}
 		http.Redirect(w, r, "/account", http.StatusSeeOther)
 		return
 	}
@@ -185,7 +193,11 @@ func isBrowserForm(r *http.Request) bool {
 
 func (h *Handler) respondAuthError(w http.ResponseWriter, r *http.Request, status int, message, path string) {
 	if isBrowserForm(r) {
-		http.Redirect(w, r, path+"?error="+url.QueryEscape(message), http.StatusSeeOther)
+		query := url.Values{"error": []string{message}}
+		if returnTo := safeAuthorizationReturn(r.FormValue("return_to")); (path == "/login" || path == "/register") && returnTo != "" {
+			query.Set("return_to", returnTo)
+		}
+		http.Redirect(w, r, path+"?"+query.Encode(), http.StatusSeeOther)
 		return
 	}
 	writeError(w, status, message)

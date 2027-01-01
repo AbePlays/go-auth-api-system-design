@@ -16,16 +16,18 @@ func (h *Handler) handleAboutPage(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) handleLoginPage(w http.ResponseWriter, r *http.Request) {
 	h.pages.Render(w, "login", ui.PageData{
-		Title:  "Sign in",
-		Error:  r.URL.Query().Get("error"),
-		Notice: r.URL.Query().Get("notice"),
+		Title:    "Sign in",
+		Error:    r.URL.Query().Get("error"),
+		Notice:   r.URL.Query().Get("notice"),
+		ReturnTo: r.URL.Query().Get("return_to"),
 	})
 }
 
 func (h *Handler) handleRegisterPage(w http.ResponseWriter, r *http.Request) {
 	h.pages.Render(w, "register", ui.PageData{
-		Title: "Create account",
-		Error: r.URL.Query().Get("error"),
+		Title:    "Create account",
+		Error:    r.URL.Query().Get("error"),
+		ReturnTo: r.URL.Query().Get("return_to"),
 	})
 }
 

@@ -15,7 +15,7 @@ import (
 
 func newTestServer() http.Handler {
 	mem := store.NewMemoryStore()
-	return New(mem, mem, nil, time.Hour, false).Routes()
+	return New(nil, mem, mem, nil, time.Hour, false).Routes()
 }
 
 func doJSON(t *testing.T, srv http.Handler, method, path, body string, cookies ...*http.Cookie) *httptest.ResponseRecorder {
@@ -131,7 +131,7 @@ func TestRateLimitRegister(t *testing.T) {
 	if err != nil {
 		t.Fatalf("limiter.NewInMemory failed: %v", err)
 	}
-	srv := New(mem, mem, lim, time.Hour, false).Routes()
+	srv := New(nil, mem, mem, lim, time.Hour, false).Routes()
 
 	for i := 0; i < 5; i++ {
 		rec := doJSON(t, srv, http.MethodPost, "/register", `{"email":"bad"}`)

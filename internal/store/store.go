@@ -7,9 +7,11 @@ import (
 )
 
 var (
-	ErrEmailTaken      = errors.New("email already registered")
-	ErrUserNotFound    = errors.New("user not found")
-	ErrSessionNotFound = errors.New("session not found")
+	ErrAuthorizationCodeInvalid   = errors.New("authorization code is invalid or expired")
+	ErrAuthorizationClientInvalid = errors.New("authorization client is invalid")
+	ErrEmailTaken                 = errors.New("email already registered")
+	ErrSessionNotFound            = errors.New("session not found")
+	ErrUserNotFound               = errors.New("user not found")
 )
 
 type User struct {
@@ -36,4 +38,17 @@ type SessionStore interface {
 	GetSession(ctx context.Context, tokenHash string) (Session, error)
 	DeleteSession(ctx context.Context, tokenHash string) error
 	DeleteUserSessions(ctx context.Context, userID string) error
+}
+
+type AuthorizationClient struct {
+	ID         string
+	SecretHash string
+	Disabled   bool
+}
+
+type AuthorizationCodeStore interface {
+	GetAuthorizationClient(ctx context.Context, clientID string) (AuthorizationClient, error)
+	IsRedirectURIAllowed(ctx context.Context, clientID, redirectURI string) error
+	CreateAuthorizationCode(ctx context.Context, codeHash, clientID, redirectURI, codeChallenge, userID string, ttl time.Duration) error
+	ConsumeAuthorizationCode(ctx context.Context, codeHash, clientID, redirectURI, codeChallenge string) (string, error)
 }

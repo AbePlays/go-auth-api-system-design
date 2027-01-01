@@ -47,7 +47,7 @@ func main() {
 		slog.Error("limiter init failed", "error", err)
 		os.Exit(1)
 	}
-	h := api.New(users, sessions, limiters, cfg.SessionTTL, cfg.CookieSecure)
+	h := api.New(users, users, sessions, limiters, cfg.SessionTTL, cfg.CookieSecure)
 
 	slog.Info("listening", "port", cfg.Port)
 	if err := http.ListenAndServe(":"+cfg.Port, h.Routes()); err != nil {

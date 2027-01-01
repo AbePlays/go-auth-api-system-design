@@ -100,6 +100,22 @@ Start only the dependencies with `docker compose up -d db redis`, then run:
 make run
 ```
 
+## Authorization Code Handoff
+
+Registered clients use `GET /authorize` with `client_id`, an exactly registered `redirect_uri`, `state`, `code_challenge`, and `code_challenge_method=S256`. After the auth user signs in, the service redirects to that callback with a short-lived, one-use code and the original state. The code is bound to the client, callback, and PKCE challenge.
+
+The client backend exchanges the code at `POST /auth/code/exchange` using HTTP Basic client authentication and JSON fields `code`, `redirect_uri`, and `code_verifier`. Auth returns only the stable `user_id`. Authorization codes are stored hashed and expire after 60 seconds.
+
+Register a client after migrations have run:
+
+```sh
+DATABASE_URL="postgres://..." go run ./cmd/register-client \
+  -client-id chat-local \
+  -redirect-uris http://localhost:8080/auth/callback,https://chat.example.com/auth/callback
+```
+
+The command prints the client secret once. Store it securely in the integrating service. Redirects require HTTPS except for localhost development.
+
 ## License
 
 MIT
